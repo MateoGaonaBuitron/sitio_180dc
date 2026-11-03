@@ -13,6 +13,7 @@ from helpers import cargar_mes, fmt_soles, InformeMes  # noqa: E402
 from config_mes import NARRATIVA  # noqa: E402
 from plan_sostenibilidad import cargar_agosto_plan  # noqa: E402
 from resumen_rifa import cargar_septiembre_rifa  # noqa: E402
+from movimientos_octubre import cargar_octubre  # noqa: E402
 
 OUT_DIR = ROOT / "site"
 DATA_DIR = ROOT / "data"
@@ -45,6 +46,8 @@ CICLOS = [
              "xlsx": "180DC_PUCP_Plan_Sostenibilidad_2026-II.xlsx", "formato": "plan_agosto"},
             {"mes": "Septiembre", "slug": "septiembre", "xlsx": "resumen_rifa_septiembre.xlsx",
              "formato": "resumen_rifa"},
+            {"mes": "Octubre", "slug": "octubre", "xlsx": "180DC_PUCP_Movimientos_Octubre_2026.xlsx",
+             "formato": "movimientos_octubre"},
         ],
     },
 ]
@@ -890,6 +893,9 @@ def main():
                 cfg = {**cfg, "narrativa": narrativa}
             elif cfg.get("formato") == "resumen_rifa":
                 info, narrativa = cargar_septiembre_rifa(xlsx_path, infos[-1], meses_ok[-1]["narrativa"]["deuda"])
+                cfg = {**cfg, "narrativa": narrativa}
+            elif cfg.get("formato") == "movimientos_octubre":
+                info, narrativa = cargar_octubre(xlsx_path, infos[-1], meses_ok[-1]["narrativa"]["deuda"])
                 cfg = {**cfg, "narrativa": narrativa}
             else:
                 info = cargar_mes(str(xlsx_path), cfg["mes"], ciclo=c["ciclo"])

@@ -84,6 +84,15 @@ agosto permanecen en `config_mes.py`.
 
 ### Meses con el formato habitual
 
+**Octubre 2026-2** usa `data/180DC_PUCP_Movimientos_Octubre_2026.xlsx` y el
+lector `scripts/movimientos_octubre.py`. Conserva el Excel original para descarga.
+La caja inicial de S/ 259.37 se concilia con septiembre. Los ingresos son
+S/ 660 de membresías y los gastos S/ 60 (pizzas S/ 35, dulces S/ 22 y adornos
+S/ 3). El cierre es S/ 859.37 en caja y S/ 820.75 después de la deuda con la UP
+de S/ 38.62, que continúa pendiente. Solo las pizzas tienen día confirmado
+(03/10); los demás movimientos se muestran como «Octubre 2026».
+El lector comprueba cada saldo y los totales del resumen antes de generar.
+
 **Septiembre 2026-2** se obtiene de `data/resumen_rifa_septiembre.xlsx` mediante
 `scripts/resumen_rifa.py`. El archivo original se publica íntegro para descarga.
 Se asigna a septiembre por el pago fechado 22/09/2026 y su caja inicial, que

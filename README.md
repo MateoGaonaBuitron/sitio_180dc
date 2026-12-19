@@ -82,7 +82,24 @@ se detiene si no cuadran o cambia el formato. Las otras hojas y semanas
 futuras no generan reportes automáticamente. Los textos explicativos de
 agosto permanecen en `config_mes.py`.
 
-### Meses con el formato habitual
+### Noviembre y diciembre de 2026
+
+Los dos informes comparten el detalle mensual en
+`data/gastos_noviembre_diciembre_2026.xlsx` y el plan actualizado en
+`data/plan_sostenibilidad_2026_II_diciembre.xlsx`. El plan de agosto se conserva
+por separado. Para corregir estos informes, guarda ambos archivos recalculados
+con la misma estructura y ejecuta `python scripts/build.py`. El lector
+`scripts/cierre_2026.py` compara los movimientos con los saldos de los dos libros.
+
+- Noviembre parte de S/ 820.75, el saldo de octubre después de deuda. El ajuste
+  de S/ 38.62 de la celda O34 del plan ya está incluido. Los S/ 660 de N9
+  se registraron en octubre. El detalle de noviembre suma S/ 196 de ingresos
+  y S/ 10.88 de premios, con un saldo de S/ 1,005.87.
+- Al 19/12/2026, diciembre registra S/ 427.08 de gastos operativos y S/ 39.62
+  de pago de deuda anterior. La hoja 2 no identifica al acreedor. Se conserva
+  el saldo de S/ 539.17 de ambos archivos sin declarar cancelada la deuda con la UP.
+
+### Octubre y septiembre de 2026
 
 **Octubre 2026-2** usa `data/180DC_PUCP_Movimientos_Octubre_2026.xlsx` y el
 lector `scripts/movimientos_octubre.py`. Conserva el Excel original para descarga.
@@ -103,6 +120,8 @@ a Amanda. Este pago cancela su préstamo; queda la deuda con la UP de S/ 38.62.
 El saldo después de deuda es S/ 220.75. Los pagos de deuda se muestran aparte
 de los egresos operativos. La fuente no precisa las fechas de ventas y premios.
 Para actualizar, conserva el formato y recalcula el Excel antes de generar.
+
+### Meses con el formato habitual
 
 1. Abre el Excel del mes en `data/` (ej. `data/transacciones_mayo.xlsx`) y
    corrige lo que haga falta. Guarda.

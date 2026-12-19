@@ -14,9 +14,12 @@ from config_mes import NARRATIVA  # noqa: E402
 from plan_sostenibilidad import cargar_agosto_plan  # noqa: E402
 from resumen_rifa import cargar_septiembre_rifa  # noqa: E402
 from movimientos_octubre import cargar_octubre  # noqa: E402
+from cierre_2026 import cargar_cierre  # noqa: E402
 
 OUT_DIR = ROOT / "site"
 DATA_DIR = ROOT / "data"
+DETALLE_CIERRE = "gastos_noviembre_diciembre_2026.xlsx"
+PLAN_CIERRE = "plan_sostenibilidad_2026_II_diciembre.xlsx"
 
 # =============================================================================
 # CONFIGURACIÓN DE CICLOS  ← lo único que cambia al pasar de ciclo
@@ -48,6 +51,8 @@ CICLOS = [
              "formato": "resumen_rifa"},
             {"mes": "Octubre", "slug": "octubre", "xlsx": "180DC_PUCP_Movimientos_Octubre_2026.xlsx",
              "formato": "movimientos_octubre"},
+            {"mes": "Noviembre", "slug": "noviembre", "xlsx": DETALLE_CIERRE, "formato": "cierre_2026"},
+            {"mes": "Diciembre", "slug": "diciembre", "xlsx": DETALLE_CIERRE, "formato": "cierre_2026"},
         ],
     },
 ]
@@ -330,6 +335,14 @@ def render_mes(info: InformeMes, slug: str, narrativa: dict, xlsx_filename: str,
         f'<p class="prose">Disponible antes de deuda: <strong>{fmt_soles(info.saldo_final)}</strong>. '
         'La deuda sigue pendiente de pago.</p>' if deuda_calculo else ""
     )
+    if narrativa.get("ajuste_inicial"):
+        nota_disponible = (
+            f'<p class="prose">El saldo inicial ya incluye el descuento de '
+            f'{fmt_soles(narrativa["ajuste_inicial"])} por la deuda con la UP.</p>'
+        )
+    if narrativa.get("corte"):
+        saldo_titulo = f'Saldo al {narrativa["corte"]}'
+        total_titulo = "Saldo a la fecha"
     fila_pago = (
         f'<div class="op"><dt><span class="op-sign rojo">−</span> Pago de deuda</dt>'
         f'<dd>{fmt_soles(info.pago_deuda)}</dd></div>' if info.pago_deuda else ""
@@ -512,6 +525,19 @@ def render_mes(info: InformeMes, slug: str, narrativa: dict, xlsx_filename: str,
       </a>
     </div>
     """
+    if narrativa.get("plan"):
+        descarga_html += f"""
+    <div class="descarga">
+      <div class="descarga-info">
+        <p class="eyebrow">Archivo complementario</p>
+        <h4>Plan de sostenibilidad 2026-II</h4>
+        <p>Flujo semanal y resumen del semestre.</p>
+      </div>
+      <a class="btn-descarga" href="../downloads/{esc(narrativa['plan'])}" download>
+        <span>Descargar plan</span><span class="btn-arrow">↓</span>
+      </a>
+    </div>
+    """
     conciliacion_html = ""
     if narrativa.get("semanas"):
         filas = "".join(
@@ -665,6 +691,12 @@ def render_index(ciclos_render: list[dict]) -> str:
         )
         saldo_actual = round(saldo_actual - deuda_actual, 2)
         saldo_titulo = "Saldo actual después de deuda"
+    if narrativa_actual.get("corte"):
+        saldo_titulo = f'Saldo al {narrativa_actual["corte"]}'
+    ajuste = sum(m.get("narrativa", {}).get("ajuste_inicial", 0) for m in actual["meses"])
+    if ajuste:
+        deuda_resumen = (f'<p class="prose">Noviembre comenzó con {fmt_soles(ajuste)} '
+                         'ya descontados por la deuda con la UP.</p>')
     delta_ciclo = saldo_actual - saldo_inicio
     delta_sign = "+" if delta_ciclo >= 0 else "−"
     delta_cls = "up" if delta_ciclo >= 0 else "down"
@@ -696,7 +728,6 @@ def render_index(ciclos_render: list[dict]) -> str:
     # ---- Stat strip
     stat_strip = f"""
     <div class="stat-strip stat-strip-index">
-      {stat_pagos}
       <div class="stat">
         <span class="stat-label">Saldo de inicio</span>
         <span class="stat-value">{fmt_soles(saldo_inicio)}</span>
@@ -709,9 +740,10 @@ def render_index(ciclos_render: list[dict]) -> str:
         <span class="stat-label">Egresos operativos</span>
         <span class="stat-value rojo">{fmt_soles(total_eg)}</span>
       </div>
+      {stat_pagos}
       <div class="stat">
-        <span class="stat-label">Inversión IME</span>
-        <span class="stat-value ambar">{fmt_soles(total_inv)}</span>
+        <span class="stat-label">{'Ajuste por deuda' if ajuste and not total_inv else 'Inversión IME'}</span>
+        <span class="stat-value ambar">{fmt_soles(ajuste if ajuste and not total_inv else total_inv)}</span>
       </div>
       <div class="stat">
         <span class="stat-label">Meses reportados</span>
@@ -726,7 +758,7 @@ def render_index(ciclos_render: list[dict]) -> str:
       for idx, (info, cfg) in enumerate(zip(lista, meses), 1):
         contenido = cfg.get("narrativa", {})
         saldo_tarjeta = info.saldo_final
-        titulo_tarjeta = "Saldo final"
+        titulo_tarjeta = f'Saldo al {contenido["corte"]}' if contenido.get("corte") else "Saldo final"
         if contenido.get("semanas") or contenido.get("saldo_despues_de_deuda"):
             saldo_tarjeta = round(saldo_tarjeta - contenido["deuda"]["monto"], 2)
             titulo_tarjeta = "Saldo final después de deuda"
@@ -750,8 +782,7 @@ def render_index(ciclos_render: list[dict]) -> str:
               {d_sign} {fmt_soles(abs(delta_mes))}
             </p>
           </div>
-          <div class="mes-card-stats">
-            {'' if not info.pago_deuda else f'<div><span>Pago de deuda</span><b class="rojo">− {fmt_soles(info.pago_deuda)}</b></div>'}
+          <div class="mes-card-stats">{'' if not info.pago_deuda else f'<div><span>Pago de deuda</span><b class="rojo">− {fmt_soles(info.pago_deuda)}</b></div>'}
             <div>
               <span>Ingresos</span>
               <b class="verde">+ {fmt_soles(info.ingresos)}</b>
@@ -766,7 +797,7 @@ def render_index(ciclos_render: list[dict]) -> str:
             </div>
           </div>
         </a>
-        """)
+""")
       return "".join(out)
 
     cards = _cards(actual["meses"], infos)
@@ -840,7 +871,7 @@ def render_index(ciclos_render: list[dict]) -> str:
           </div>
           <div>
             <dt>Saldo final</dt>
-            <dd>Saldo inicial + Ingresos − Egresos operativos − Inversión.</dd>
+            <dd>Al saldo inicial se suman los ingresos y se restan los gastos operativos, las inversiones y los pagos de deuda. Los ajustes por deuda se indican por separado.</dd>
           </div>
         </dl>
       </div>
@@ -876,18 +907,29 @@ def main():
 
     ciclos_render = []
     pendientes = []
-    n_archivos = 0
+    xlsx_ok = set()
     for c in CICLOS:
         meses_ok, infos = [], []
+        cierre = None
         for cfg in c["meses"]:
             xlsx_path = DATA_DIR / cfg["xlsx"]
+            if cfg.get("formato") == "cierre_2026":
+                if cierre is None:
+                    if not meses_ok or meses_ok[-1]["slug"] != "octubre":
+                        raise ValueError("Falta el registro de octubre para conciliar el cierre de 2026.")
+                    cierre = cargar_cierre(xlsx_path, DATA_DIR / PLAN_CIERRE, infos[-1],
+                                           meses_ok[-1]["narrativa"]["deuda"]["monto"])
+                info, narrativa = cierre[cfg["slug"]]
+                meses_ok.append({**cfg, "narrativa": {**narrativa, "plan": PLAN_CIERRE}})
+                infos.append(info)
+                xlsx_ok.update((cfg["xlsx"], PLAN_CIERRE))
+                continue
             if not xlsx_path.exists():
                 # El mes está registrado pero su Excel todavía no llega:
                 # se omite en vez de romper el build.
                 pendientes.append((c["ciclo"], cfg["mes"], cfg["xlsx"]))
                 continue
-            shutil.copy2(xlsx_path, downloads_dir / cfg["xlsx"])
-            n_archivos += 1
+            xlsx_ok.add(cfg["xlsx"])
             if cfg.get("formato") == "plan_agosto":
                 info, narrativa = cargar_agosto_plan(xlsx_path, NARRATIVA[cfg["mes"]])
                 cfg = {**cfg, "narrativa": narrativa}
@@ -903,22 +945,25 @@ def main():
             meses_ok.append(cfg)
         ciclos_render.append({"ciclo": c["ciclo"], "meses": meses_ok, "infos": infos})
 
+    for archivo in sorted(xlsx_ok):
+        shutil.copy2(DATA_DIR / archivo, downloads_dir / archivo)
     for c in ciclos_render:
         for cfg, info in zip(c["meses"], c["infos"]):
             html = render_mes(info, cfg["slug"], cfg.get("narrativa", NARRATIVA.get(cfg["mes"], {})),
                               cfg.get("xlsx", ""), c["meses"])
+            if cfg.get("formato") == "cierre_2026":
+                html = re.sub(r" +$", "", html, flags=re.MULTILINE)
             out = OUT_DIR / "meses" / f"{cfg['slug']}.html"
             out.write_text(html, encoding="utf-8")
             print(f"OK -> {out.relative_to(ROOT)}")
 
     (OUT_DIR / "index.html").write_text(render_index(ciclos_render), encoding="utf-8")
     print("OK -> site/index.html")
-    print(f"OK -> site/downloads/  ({n_archivos} archivos)")
+    print(f"OK -> site/downloads/  ({len(xlsx_ok)} archivos)")
 
     # Limpieza: borra paginas y descargas que ya no corresponden a ningun mes
     # registrado (p. ej. un mes que se renombro o se quito de CICLOS).
     slugs_ok = {cfg["slug"] for c in ciclos_render for cfg in c["meses"]}
-    xlsx_ok = {cfg["xlsx"] for c in ciclos_render for cfg in c["meses"] if "xlsx" in cfg}
     for f in (OUT_DIR / "meses").glob("*.html"):
         if f.stem not in slugs_ok:
             f.unlink()
